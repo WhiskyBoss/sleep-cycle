@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>睡眠品質分析 Sleep Cycle</title>
+<meta name="description" content="90 分鐘睡眠週期計算機、小睡計算與睡眠日記分析：平均時長、睡眠債與規律分數。">
+<style>
+:root{--bg:#10142b;--card:#1b2040;--card2:#232950;--ink:#eef0ff;--muted:#a7add6;--moon:#ffd97a;--accent:#8f9bff;--accent2:#6c7bf0;--line:#333a6b;--good:#6fe3a5;--warn:#ffb86b;--bad:#ff8fa3}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);line-height:1.55;
+ background:radial-gradient(2px 2px at 12% 8%,#fff8,transparent),radial-gradient(1.5px 1.5px at 78% 4%,#fff7,transparent),
+ radial-gradient(2px 2px at 55% 14%,#fff6,transparent),radial-gradient(1.5px 1.5px at 32% 22%,#fff5,transparent),
+ radial-gradient(2px 2px at 90% 18%,#fff8,transparent),linear-gradient(180deg,#0c0f24,var(--bg) 320px)}
+header{padding:38px 18px 24px;text-align:center}
+header .ico{font-size:46px;line-height:1}
+header h1{margin:8px 0 4px;font-size:clamp(28px,6vw,42px)}
+header h1 .hl{color:var(--moon)}
+header p{margin:0;color:var(--muted)}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.card h2{margin:0 0 6px;font-size:20px}
+.card .sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+select,input[type=time],input[type=date],input[type=number]{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:var(--card2);color:var(--ink);color-scheme:dark}
+.btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:800;cursor:pointer;background:var(--moon);color:#2a2103}
+button:hover{filter:brightness(1.06)}
+button.secondary{background:transparent;color:var(--moon);border:1.5px solid var(--moon)}
+button.warn{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.timeCard{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:13px;text-align:center}
+.timeCard.best{border-color:var(--moon);box-shadow:0 0 0 1px var(--moon) inset}
+.timeCard .t{font-size:27px;font-weight:900;color:var(--moon);letter-spacing:.02em}
+.timeCard .d{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;background:var(--moon);color:#2a2103;font-size:11px;font-weight:900;border-radius:999px;padding:1px 9px;margin-bottom:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card2);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--moon)}
+.stat span{font-size:13px;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:170px;margin-top:16px;padding-top:8px;border-bottom:2px solid var(--line);overflow-x:auto}
+.barWrap{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar{width:26px;border-radius:6px 6px 0 0;background:var(--accent);min-height:4px}
+.bar.q5{background:var(--good)}.bar.q4{background:#9fe8c0}.bar.q3{background:var(--accent)}
+.bar.q2{background:var(--warn)}.bar.q1{background:var(--bad)}
+.barVal{font-size:11px;color:var(--muted);margin-bottom:3px;white-space:nowrap}
+.barLab{font-size:11px;color:var(--muted);margin-top:5px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:12px}
+th,td{padding:8px 7px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:13px}
+.del{background:none;color:var(--bad);padding:2px 8px;font-size:15px}
+.empty{color:var(--muted);text-align:center;padding:20px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.tip{background:var(--card2);border-radius:12px;padding:13px 15px}
+.tip b{color:var(--moon)}
+.tip p{margin:4px 0 0;font-size:14px;color:#d9ddf7}
+.health{background:#3a2430;border:1.5px solid #8a4a5e;border-radius:14px;padding:14px 16px;color:#ffd9e0;margin:14px 0}
+footer{max-width:1040px;margin:0 auto;padding:6px 18px 36px;color:var(--muted);font-size:13.5px}
+footer .disc{background:#2c2417;border:1px solid #57451f;border-radius:12px;padding:13px 15px;color:#e8d5a8}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--moon);color:#2a2103;padding:11px 20px;border-radius:999px;font-weight:800;transition:transform .3s;z-index:9;max-width:92vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="ico" aria-hidden="true">🌙</div>
+  <h1>睡眠<span class="hl">品質分析</span></h1>
+  <p>用 90 分鐘睡眠週期，算出最適合上床與起床的時間</p>
+</header>
+<div class="wrap">
+
+  <div class="health" role="note"><b>⚠️ 健康提醒：</b>本網站僅供娛樂與一般參考，<b>非醫療診斷或治療建議</b>。睡眠週期長度因人而異（約 80–110 分鐘）。若長期失眠、白天嗜睡、打鼾嚴重或疑似睡眠呼吸中止，請就醫諮詢睡眠專科。</div>
+
+  <section class="card" aria-label="起床時間推算就寢時間">
+    <h2>⏰ 想幾點起床？</h2>
+    <p class="sub">以 90 分鐘為一個睡眠週期，加上入睡緩衝時間，倒推建議上床時間。睡滿完整週期、不要在深睡期被叫醒，起床會比較清醒。</p>
+    <div class="grid">
+      <div><label for="wakeInput">目標起床時間</label><input type="time" id="wakeInput" value="07:00"></div>
+      <div><label for="bufferInput">入睡緩衝（分鐘）</label>
+        <select id="bufferInput">
+          <option value="0">0 分（躺下秒睡）</option>
+          <option value="10">10 分</option>
+          <option value="14" selected>14 分（常見平均）</option>
+          <option value="20">20 分</option>
+          <option value="30">30 分（較難入睡）</option>
+        </select></div>
+    </div>
+    <div class="times" id="bedResults"></div>
+  </section>
+
+  <section class="card" aria-label="現在睡推算起床時間">
+    <h2>😴 現在睡，幾點起最好？</h2>
+    <p class="sub">輸入（或按「就是現在」）上床時間，推算睡滿各週期後的最佳起床時間。</p>
+    <div class="grid">
+      <div><label for="sleepInput">上床時間</label><input type="time" id="sleepInput" value="23:00"></div>
+      <div><label>&nbsp;</label><button type="button" id="nowBtn" class="secondary" style="width:100%">🕐 就是現在</button></div>
+    </div>
+    <div class="times" id="wakeResults"></div>
+  </section>
+
+  <section class="card" aria-label="小睡計算">
+    <h2>💤 小睡計算機</h2>
+    <p class="sub">20 分鐘「能量小睡」避免進入深睡、醒來不昏沉；90 分鐘睡滿一整週期。下午 3 點後小睡可能影響夜間入睡。</p>
+    <div class="grid">
+      <div><label for="napStart">開始小睡時間</label><input type="time" id="napStart" value="13:00"></div>
+      <div><label>&nbsp;</label><button type="button" id="napNowBtn" class="secondary" style="width:100%">🕐 就是現在</button></div>
+    </div>
+    <div class="times" id="napResults"></div>
+  </section>
+
+  <section class="card" aria-label="睡眠日記">
+    <h2>📔 睡眠日記</h2>
+    <p class="sub">記錄每天就寢、起床時間與主觀品質（1–5 分），分析最近 14 天的平均時長、睡眠債與作息規律。</p>
+    <div class="grid">
+      <div><label for="diaryDate">日期（起床日）</label><input type="date" id="diaryDate"></div>
+      <div><label for="diaryBed">就寢時間</label><input type="time" id="diaryBed" value="23:30"></div>
+      <div><label for="diaryWake">起床時間</label><input type="time" id="diaryWake" value="07:00"></div>
+      <div><label for="diaryQuality">睡眠品質</label>
+        <select id="diaryQuality">
+          <option value="5">5 ⭐⭐⭐⭐⭐ 一覺到天亮</option>
+          <option value="4" selected>4 ⭐⭐⭐⭐ 睡得不錯</option>
+          <option value="3">3 ⭐⭐⭐ 普通</option>
+          <option value="2">2 ⭐⭐ 睡睡醒醒</option>
+          <option value="1">1 ⭐ 幾乎沒睡</option>
+        </select></div>
+    </div>
+    <div class="btns">
+      <button type="button" id="addDiaryBtn">記錄這一晚</button>
+      <button type="button" id="demoBtn" class="secondary">載入示範資料（14 天）</button>
+      <button type="button" id="clearDiaryBtn" class="warn">清除日記</button>
+    </div>
+    <div class="stats" style="margin-top:16px">
+      <div class="stat"><b id="statAvg">–</b><span>平均睡眠時長</span></div>
+      <div class="stat"><b id="statQuality">–</b><span>平均品質（/5）</span></div>
+      <div class="stat"><b id="statDebt">–</b><span>睡眠債（vs 每晚 8 小時）</span></div>
+      <div class="stat"><b id="statRegularity">–</b><span>作息規律分數（/100）</span></div>
+      <div class="stat"><b id="statCount">–</b><span>紀錄天數（近 14 天）</span></div>
+    </div>
+    <div id="chartWrap"></div>
+    <div id="diaryWrap" style="overflow-x:auto"></div>
+  </section>
+
+  <section class="card" aria-label="睡眠衛生小技巧">
+    <h2>✨ 睡眠衛生小技巧</h2>
+    <p class="sub">比「睡滿幾週期」更重要的，是穩定作息與睡前習慣。</p>
+    <div class="tips">
+      <div class="tip"><b>固定起床時間</b><p>每天（包含週末）同一時間起床，是校準生理時鐘最有效的方法，誤差盡量在 30 分鐘內。</p></div>
+      <div class="tip"><b>早晨曬太陽</b><p>起床後 1 小時內接觸戶外光線 10–30 分鐘，幫助褪黑激素在夜間準時分泌。</p></div>
+      <div class="tip"><b>睡前 1 小時降刺激</b><p>調暗燈光、放下手機；藍光與滑不完的資訊流都會延後睡意。</p></div>
+      <div class="tip"><b>咖啡因截止時間</b><p>咖啡因半衰期約 5–6 小時，下午 2 點後避免咖啡、濃茶與能量飲料。</p></div>
+      <div class="tip"><b>臥室涼、暗、靜</b><p>室溫約 18–22°C、遮光窗簾、減少噪音；床只用來睡覺，不要在床上工作滑手機。</p></div>
+      <div class="tip"><b>睡不著就起來</b><p>躺超過約 20 分鐘還清醒，先到昏暗處做放鬆活動，有睡意再回床，避免把床和焦慮連結。</p></div>
+      <div class="tip"><b>規律運動</b><p>白天運動有助深睡，但睡前 1–2 小時避免高強度訓練讓體溫與心率過高。</p></div>
+      <div class="tip"><b>酒精不是助眠藥</b><p>睡前喝酒雖易入睡，卻會破壞後半夜睡眠結構、增加夜醒與打鼾。</p></div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="disc"><b>免責聲明：</b>本網站為娛樂／參考用途，90 分鐘週期與睡眠債、規律分數皆為簡化估算，<b>非醫療診斷</b>，不能取代醫師評估。長期失眠、睡眠呼吸中止、憂鬱焦慮等問題請就醫。兒童、孕婦與長者的睡眠需求不同，請依專業建議調整。</div>
+  <p>睡眠品質分析 · 睡眠日記保存在你的瀏覽器（localStorage），不會上傳。</p>
+</footer>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var CYCLE_MIN=90, DEFAULT_BUFFER=14, TARGET_MIN=480, LS_KEY="sleepDiaryV1";
+
+function parseTime(str){
+  var m=/^(\d{1,2}):(\d{2})$/.exec(String(str||"").trim());
+  if(!m) return null;
+  var h=+m[1],min=+m[2];
+  if(h>23||min>59) return null;
+  return h*60+min;
+}
+function formatTime(mins){
+  mins=((Math.round(mins)%1440)+1440)%1440;
+  var h=Math.floor(mins/60),m=mins%60;
+  return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;
+}
+function addMinutes(timeStr,delta){
+  var t=parseTime(timeStr); if(t==null) return null;
+  return formatTime(t+delta);
+}
+function fmtDuration(mins){
+  mins=Math.round(mins);
+  var h=Math.floor(mins/60),m=mins%60;
+  if(h===0) return m+" 分鐘";
+  return h+" 小時"+(m?" "+m+" 分":"");
+}
+/* 想幾點起床 -> 建議上床時間（6→3 週期） */
+function calcBedtimes(wakeTime,bufferMin){
+  var wake=parseTime(wakeTime); if(wake==null) return [];
+  var buffer=(bufferMin==null?DEFAULT_BUFFER:+bufferMin)||0;
+  return [6,5,4,3].map(function(cycles){
+    var sleepMin=cycles*CYCLE_MIN;
+    return {cycles:cycles,time:formatTime(wake-sleepMin-buffer),
+            sleepMin:sleepMin,hours:sleepMin/60,buffer:buffer,
+            recommended:cycles===5||cycles===6};
+  });
+}
+/* 現在睡 -> 最佳起床時間（1→6 週期） */
+function calcWakeTimes(sleepTime,bufferMin){
+  var start=parseTime(sleepTime); if(start==null) return [];
+  var buffer=(bufferMin==null?DEFAULT_BUFFER:+bufferMin)||0;
+  return [1,2,3,4,5,6].map(function(cycles){
+    var sleepMin=cycles*CYCLE_MIN;
+    return {cycles:cycles,time:formatTime(start+buffer+sleepMin),
+            sleepMin:sleepMin,hours:sleepMin/60,buffer:buffer,
+            recommended:cycles===5||cycles===6};
+  });
+}
+/* 小睡：20 分鐘能量小睡 / 90 分鐘完整週期（鬧鐘時間含入睡） */
+function napCalc(startTime){
+  var start=parseTime(startTime); if(start==null) return [];
+  return [
+    {kind:"power",label:"能量小睡",durationMin:20,time:formatTime(start+20),
+     note:"避免進入深睡，醒來較不昏沉"},
+    {kind:"full",label:"完整週期小睡",durationMin:90,time:formatTime(start+90),
+     note:"睡滿一個 90 分鐘週期，適合嚴重缺眠時補眠"}
+  ];
+}
+function durationMinutes(bed,wake){
+  var b=parseTime(bed),w=parseTime(wake);
+  if(b==null||w==null) return null;
+  var d=w-b; if(d<0) d+=1440;
+  return d;
+}
+
+/* ============ 睡眠日記 ============ */
+function getDiary(){
+  try{var a=JSON.parse(localStorage.getItem(LS_KEY)||"[]");return Array.isArray(a)?a:[];}
+  catch(e){return[];}
+}
+function saveDiary(a){try{localStorage.setItem(LS_KEY,JSON.stringify(a));}catch(e){}}
+function todayStr(d){d=d||new Date();var p=function(n){return (n<10?"0":"")+n;};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+var diarySeq=0;
+function addEntry(entry){
+  entry=entry||{};
+  var dur=durationMinutes(entry.bed,entry.wake);
+  if(dur==null||dur===0||dur>16*60) return null;
+  var q=parseInt(entry.quality,10);
+  if(isNaN(q)||q<1||q>5) return null;
+  var date=/^\d{4}-\d{2}-\d{2}$/.test(entry.date||"")?entry.date:todayStr();
+  var rec={id:"sleep-"+Date.now()+"-"+(++diarySeq),date:date,bed:entry.bed,wake:entry.wake,
+           quality:q,durationMin:dur,ts:Date.now()};
+  var a=getDiary().filter(function(r){return r.date!==date;}); /* 同日覆寫 */
+  a.push(rec); saveDiary(a); return rec;
+}
+function removeEntry(id){
+  var a=getDiary().filter(function(r){return r.id!==id;}); saveDiary(a); return a.length;
+}
+function clearDiary(){saveDiary([]);}
+function last14(entries){
+  return (entries||getDiary()).slice()
+    .sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.ts-a.ts;})
+    .slice(0,14);
+}
+function stdDev(nums){
+  if(nums.length<2) return 0;
+  var mean=nums.reduce(function(s,n){return s+n;},0)/nums.length;
+  var v=nums.reduce(function(s,n){return s+(n-mean)*(n-mean);},0)/nums.length;
+  return Math.sqrt(v);
+}
+/* 就寢時間以「中午為界」正規化，避免 23:50 與 00:10 被算成差一天 */
+function bedMinutes(bed){var t=parseTime(bed);if(t==null)return null;return t<720?t+1440:t;}
+function diaryStats(entries,targetMin){
+  var list=last14(entries);
+  var target=targetMin||TARGET_MIN;
+  if(!list.length) return {count:0,avgDuration:0,avgQuality:0,debtMin:0,netMin:0,
+                            regularity:0,bedStd:0,wakeStd:0};
+  var totalDur=0,totalQ=0,debt=0;
+  list.forEach(function(r){
+    var d=r.durationMin!=null?r.durationMin:durationMinutes(r.bed,r.wake);
+    totalDur+=d; totalQ+=r.quality;
+    debt+=Math.max(0,target-d); /* 睡眠債：只累計不足，補眠不完全抵銷 */
+  });
+  var bedStd=stdDev(list.map(function(r){return bedMinutes(r.bed);}));
+  var wakeStd=stdDev(list.map(function(r){return parseTime(r.wake);}));
+  var regularity=list.length<2?100:
+    Math.max(0,Math.min(100,Math.round(100-((bedStd+wakeStd)/2)*0.8)));
+  return {count:list.length,
+          avgDuration:Math.round(totalDur/list.length),
+          avgQuality:+(totalQ/list.length).toFixed(1),
+          debtMin:debt,netMin:totalDur-target*list.length,
+          regularity:regularity,bedStd:Math.round(bedStd),wakeStd:Math.round(wakeStd)};
+}
+function demoEntries(){
+  /* 明確標示的示範資料：最近14天、作息略不規律 */
+  var beds=["23:20","23:50","00:30","23:10","00:10","01:20","00:40","23:30","23:00","00:20","23:40","00:50","23:15","23:35"];
+  var wakes=["06:50","07:10","07:00","06:40","07:20","09:00","08:30","07:00","06:45","07:15","07:05","08:00","06:55","07:00"];
+  var qs=[4,3,3,5,3,4,4,4,5,3,4,2,5,4];
+  var out=[],now=new Date();
+  for(var i=13;i>=0;i--){
+    var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);
+    var idx=13-i;
+    out.push({date:todayStr(d),bed:beds[idx],wake:wakes[idx],quality:qs[idx]});
+  }
+  return out;
+}
+function loadDemo(){
+  clearDiary();
+  demoEntries().forEach(function(e){addEntry(e);});
+  return getDiary();
+}
+
+/* ============ UI ============ */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
+function nowTimeStr(){var d=new Date();return formatTime(d.getHours()*60+d.getMinutes());}
+
+function renderBedtimes(){
+  var list=calcBedtimes($("wakeInput").value,+$("bufferInput").value);
+  $("bedResults").innerHTML=list.map(function(r){
+    return '<div class="timeCard'+(r.recommended?" best":"")+'">'+
+      (r.recommended?'<span class="badge">推薦</span><br>':"")+
+      '<div class="t">'+r.time+'</div>'+
+      '<div class="d">上床 · '+r.cycles+' 個週期<br>睡 '+fmtDuration(r.sleepMin)+'</div></div>';
+  }).join("")||'<div class="empty">請輸入起床時間</div>';
+  return list;
+}
+function renderWakeTimes(){
+  var list=calcWakeTimes($("sleepInput").value,+$("bufferInput").value)
+    .filter(function(r){return r.cycles>=3;});
+  $("wakeResults").innerHTML=list.map(function(r){
+    return '<div class="timeCard'+(r.recommended?" best":"")+'">'+
+      (r.recommended?'<span class="badge">推薦</span><br>':"")+
+      '<div class="t">'+r.time+'</div>'+
+      '<div class="d">起床 · '+r.cycles+' 個週期<br>睡 '+fmtDuration(r.sleepMin)+'</div></div>';
+  }).join("")||'<div class="empty">請輸入上床時間</div>';
+  return list;
+}
+function renderNap(){
+  var list=napCalc($("napStart").value);
+  $("napResults").innerHTML=list.map(function(r){
+    return '<div class="timeCard"><div class="d">'+esc(r.label)+' '+r.durationMin+' 分鐘</div>'+
+      '<div class="t">'+r.time+'</div><div class="d">鬧鐘設這個時間<br>'+esc(r.note)+'</div></div>';
+  }).join("")||'<div class="empty">請輸入小睡開始時間</div>';
+  return list;
+}
+function renderDiary(){
+  var list=last14(), s=diaryStats();
+  $("statAvg").textContent=s.count?fmtDuration(s.avgDuration):"–";
+  $("statQuality").textContent=s.count?s.avgQuality+" / 5":"–";
+  $("statDebt").textContent=s.count?fmtDuration(s.debtMin):"–";
+  $("statRegularity").textContent=s.count?s.regularity+" / 100":"–";
+  $("statCount").textContent=s.count+" 天";
+  if(!list.length){
+    $("chartWrap").innerHTML='<div class="empty">尚無紀錄 — 記錄第一晚，或載入示範資料看看分析長相 🌙</div>';
+    $("diaryWrap").innerHTML=""; return s;
+  }
+  var chrono=list.slice().reverse(); /* 圖表由舊到新 */
+  $("chartWrap").innerHTML='<div class="chart" aria-label="近14天睡眠時長圖">'+chrono.map(function(r){
+    var h=Math.max(4,Math.round(r.durationMin/600*130)); /* 10小時=130px */
+    return '<div class="barWrap"><div class="barVal">'+(r.durationMin/60).toFixed(1)+'h</div>'+
+      '<div class="bar q'+r.quality+'" style="height:'+h+'px" title="'+esc(r.date)+' '+fmtDuration(r.durationMin)+' 品質'+r.quality+'"></div>'+
+      '<div class="barLab">'+esc(r.date.slice(5))+'</div></div>';
+  }).join("")+'</div><p style="color:var(--muted);font-size:12.5px;margin:6px 0 0">長條高度＝睡眠時長，顏色＝品質（綠佳 → 紅差）</p>';
+  $("diaryWrap").innerHTML='<table><thead><tr><th>日期</th><th>就寢</th><th>起床</th><th>時長</th><th>品質</th><th></th></tr></thead><tbody>'+
+    list.map(function(r){
+      return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.bed)+'</td><td>'+esc(r.wake)+'</td>'+
+        '<td>'+fmtDuration(r.durationMin)+'</td><td>'+"⭐".repeat(r.quality)+'</td>'+
+        '<td><button type="button" class="del" data-del-entry="'+esc(r.id)+'" aria-label="刪除 '+esc(r.date)+' 紀錄">✕</button></td></tr>';
+    }).join("")+'</tbody></table>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del-entry]"),function(btn){
+    btn.addEventListener("click",function(){removeEntry(btn.getAttribute("data-del-entry"));renderDiary();});
+  });
+  return s;
+}
+function renderAll(){renderBedtimes();renderWakeTimes();renderNap();renderDiary();}
+function init(){
+  $("diaryDate").value=todayStr();
+  $("wakeInput").addEventListener("input",renderBedtimes);
+  $("wakeInput").addEventListener("change",renderBedtimes);
+  $("bufferInput").addEventListener("change",function(){renderBedtimes();renderWakeTimes();});
+  $("sleepInput").addEventListener("input",renderWakeTimes);
+  $("sleepInput").addEventListener("change",renderWakeTimes);
+  $("nowBtn").addEventListener("click",function(){$("sleepInput").value=nowTimeStr();renderWakeTimes();});
+  $("napStart").addEventListener("input",renderNap);
+  $("napStart").addEventListener("change",renderNap);
+  $("napNowBtn").addEventListener("click",function(){$("napStart").value=nowTimeStr();renderNap();});
+  $("addDiaryBtn").addEventListener("click",function(){
+    var rec=addEntry({date:$("diaryDate").value,bed:$("diaryBed").value,
+                      wake:$("diaryWake").value,quality:+$("diaryQuality").value});
+    if(!rec){toast("時間或品質不正確，請再確認");return;}
+    renderDiary(); toast("已記錄：睡了 "+fmtDuration(rec.durationMin)+" 🌙");
+  });
+  $("demoBtn").addEventListener("click",function(){
+    loadDemo(); renderDiary(); toast("已載入 14 天示範資料（非你的真實紀錄）");});
+  $("clearDiaryBtn").addEventListener("click",function(){
+    clearDiary(); renderDiary(); toast("睡眠日記已清除");});
+  renderAll();
+}
+init(); /* script 位於 body 結尾，DOM 已就緒 */
+
+window.__app={CYCLE_MIN:CYCLE_MIN,DEFAULT_BUFFER:DEFAULT_BUFFER,TARGET_MIN:TARGET_MIN,LS_KEY:LS_KEY,
+  parseTime:parseTime,formatTime:formatTime,addMinutes:addMinutes,fmtDuration:fmtDuration,
+  calcBedtimes:calcBedtimes,calcWakeTimes:calcWakeTimes,napCalc:napCalc,
+  durationMinutes:durationMinutes,getDiary:getDiary,addEntry:addEntry,removeEntry:removeEntry,
+  clearDiary:clearDiary,last14:last14,diaryStats:diaryStats,stdDev:stdDev,bedMinutes:bedMinutes,
+  demoEntries:demoEntries,loadDemo:loadDemo,todayStr:todayStr,renderAll:renderAll,
+  renderBedtimes:renderBedtimes,renderWakeTimes:renderWakeTimes,renderNap:renderNap,renderDiary:renderDiary};
+</script>
+</body>
+</html>
